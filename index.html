@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Mert Sarı'nın Dönüş Sayacı</title>
+<script src="https://unpkg.com/three@0.154.0/build/three.min.js"></script>
+<script src="https://unpkg.com/globe.gl"></script>
+<style>
+body{
+  margin:0;
+  background:#020617;
+  font-family:Arial, sans-serif;
+  color:white;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  overflow:hidden;
+}
+
+/* yıldızlar */
+.star{
+  position:absolute;
+  background:white;
+  border-radius:50%;
+  opacity:0.8;
+  animation:twinkle 3s infinite alternate;
+}
+@keyframes twinkle{
+  from{opacity:0.2;} to{opacity:1;}
+}
+
+/* telefon ekranı tasarımı */
+.phone{
+  width:360px;
+  max-width:95vw;
+  background:linear-gradient(180deg,#0f172a,#020617);
+  border-radius:40px;
+  box-shadow:0 0 40px rgba(0,0,0,0.8);
+  padding:20px;
+  text-align:center;
+  position:relative;
+  z-index:2;
+}
+
+h1{
+  font-size:20px;
+  margin-bottom:15px;
+}
+.timer{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.box{
+  background:rgba(255,255,255,0.06);
+  padding:12px;
+  border-radius:10px;
+}
+.number{
+  font-size:26px;
+  color:#38bdf8;
+  font-weight:bold;
+}
+.label{
+  font-size:12px;
+  opacity:0.7;
+}
+.footer{
+  margin-top:15px;
+  font-weight:bold;
+}
+#globe{
+  width:100%;
+  height:240px;  /* Telefon ekranına uygun */
+  margin-top:15px;
+  border-radius:15px;
+}
+.distance{
+  margin-top:8px;
+  font-size:14px;
+  opacity:0.8;
+}
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+<h1>Mert Sarı'nın Dönmesine Kalan Süre</h1>
+
+<div class="timer">
+  <div class="box">
+    <div id="days" class="number">0</div><div class="label">Gün</div>
+  </div>
+  <div class="box">
+    <div id="hours" class="number">0</div><div class="label">Saat</div>
+  </div>
+  <div class="box">
+    <div id="minutes" class="number">0</div><div class="label">Dakika</div>
+  </div>
+  <div class="box">
+    <div id="seconds" class="number">0</div><div class="label">Saniye</div>
+  </div>
+</div>
+
+<div id="message" class="footer"></div>
+
+<div id="globe"></div>
+
+<div class="distance">
+Gazimağusa → Eskişehir Kuş Uçuşu Mesafe: <b>596 km</b>
+</div>
+</div>
+
+<script>
+// Yıldızlar
+for(let i=0;i<120;i++){
+  let star=document.createElement("div");
+  star.className="star";
+  let size=Math.random()*3;
+  star.style.width=size+"px"; star.style.height=size+"px";
+  star.style.left=Math.random()*100+"vw"; star.style.top=Math.random()*100+"vh";
+  document.body.appendChild(star);
+}
+
+// Geri sayım
+var targetDate = new Date("2026-05-15T12:00:00").getTime();
+setInterval(function(){
+  var now = Date.now();
+  var d = (targetDate - now);
+
+  var days = Math.floor(d/(1000*60*60*24));
+  var hours = Math.floor((d%(1000*60*60*24))/(1000*60*60));
+  var minutes = Math.floor((d%(1000*60*60))/(1000*60));
+  var seconds = Math.floor((d%(1000*60))/1000);
+
+  document.getElementById("days").innerText = days;
+  document.getElementById("hours").innerText = hours;
+  document.getElementById("minutes").innerText = minutes;
+  document.getElementById("seconds").innerText = seconds;
+
+  let msg = "";
+  if(days>=30 && days<=60) msg="OFFFFFFFFF DAHA ÇOK VAR";
+  else if(days>3 && days<30) msg="Sayılı Gün Çabuk Geçer";
+  else if(days==3) msg="SONNNN 3";
+  else if(days==2) msg="SONNNNN 2";
+  else if(days==1) msg="GELİYORUMMMMMMMMM";
+
+  document.getElementById("message").innerText = msg;
+},1000);
+
+// Globe.js ve uçuş animasyonu
+window.onload = function(){
+  const globe = Globe()(document.getElementById('globe'))
+    .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
+    .backgroundColor('#000000');
+
+  // Kamera Türkiye-Kıbrıs odaklı, uyumlu zoom
+  globe.pointOfView(
+    { lat: 37.5, lng: 35, altitude: 1.7 }, // altitude: zoom
+    0
+  );
+
+  const cyprus = { lat: 35.1264, lng: 33.9417 };
+  const eskisehir = { lat: 39.7767, lng: 30.5206 };
+
+  globe.arcsData([{
+    startLat: cyprus.lat,
+    startLng: cyprus.lng,
+    endLat: eskisehir.lat,
+    endLng: eskisehir.lng,
+    color: ['#38bdf8'],
+    arcDashLength: 0.5,
+    arcDashGap: 0.2,
+    arcDashAnimateTime: 2500
+  }]);
+
+  // Uçak sprite
+  const loader = new THREE.TextureLoader();
+  const planeTexture = loader.load('https://img.icons8.com/color/48/000000/airplane-take-off.png');
+
+  let progress = 0;
+  setInterval(()=>{
+    progress += 0.008;
+    if(progress > 1) progress = 0;
+
+    const lat = cyprus.lat + (eskisehir.lat - cyprus.lat)*progress;
+    const lng = cyprus.lng + (eskisehir.lng - cyprus.lng)*progress;
+
+    globe.pointsData([{
+      lat: lat,
+      lng: lng,
+      size: 1.2,
+      texture: planeTexture
+    }]);
+  },50);
+};
+</script>
+
+</body>
+</html>
